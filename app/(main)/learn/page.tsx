@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/features/language/hooks/useLanguage';
 import type { ModuleInfo } from '@/features/learning/types';
@@ -25,7 +25,7 @@ export default function LearnPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchModules = async () => {
+  const fetchModules = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -40,11 +40,11 @@ export default function LearnPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t.learning.errorMessage]);
 
   useEffect(() => {
     fetchModules();
-  }, []);
+  }, [fetchModules]);
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">

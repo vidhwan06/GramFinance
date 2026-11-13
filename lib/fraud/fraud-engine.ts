@@ -31,7 +31,7 @@ import type {
 } from '@/lib/fraud/types';
 import type { SchemeListItem } from '@/features/schemes/schemes-service';
 
-// Ordered list of all detection rules
+// Ordered list of all detection rules (Layer 1 — deterministic, preserved unchanged)
 const RULES = [
   detectOtpRequest,
   detectAccountAccessRequest,

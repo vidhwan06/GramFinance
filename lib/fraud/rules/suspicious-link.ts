@@ -20,91 +20,169 @@ const SIGNAL = {
     'The message contains a link that matches clearly suspicious characteristics.',
 };
 
-// Match URLs with IP addresses as domains (e.g., http://192.168.1.1/path)
-const IP_URL_PATTERN = /https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/;
+// Whitelist for official Indian government domains — these must NEVER be flagged as phishing
+const OFFICIAL_GOV_DOMAIN = /(?:^|\.)(?:gov\.in|nic\.in)$/i;
 
-// Match URLs that look like they impersonate government but are suspicious
-// e.g., gov-login.com, gov-portal.xyz, aadhaar-verify.net
+function isOfficialGovDomain(domainOrUrl: string): boolean {
+  try {
+    const cleanUrl = domainOrUrl.startsWith('http') ? domainOrUrl : `http://${domainOrUrl}`;
+    const hostname = new URL(cleanUrl).hostname.toLowerCase();
+    return OFFICIAL_GOV_DOMAIN.test(hostname);
+  } catch {
+    return false;
+  }
+}
+
+// Match URLs with IP addresses as domains (e.g., http://192.168.1.1/path)
+const IP_URL_PATTERN = /https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?::\d+)?(?:[^\s]*)?/i;
+
+// Match URL shorteners commonly used to conceal phishing destinations
+const SHORTENER_PATTERN = /\b(?:bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|t\.co|wa\.me|rb\.gy)\/[^\s]+/i;
+
+// Match URLs that look like they impersonate government or public utilities but are on commercial/unusual TLDs
+// e.g., gov-login.com, gov-portal.xyz, aadhaar-verify.net, pmkisan-benefit.xyz
 const SUSPICIOUS_DOMAIN_PATTERNS = [
-  /\b(gov|aadhaar|pan|upi|bank|rupayer|gov-in)[a-z0-9\-]*\.(com|net|xyz|tk|ml|ga|cf|biz|info)\b/i,
-  /https?:\/\/[a-z0-9\-]*(gov|aadhaar|pan|bank|rupayer)[a-z0-9\-]*\.(com|net|xyz|tk|ml|ga)/i,
+  /\b(gov|aadhaar|pan|upi|bank|rupayer|gov-in)[a-z0-9\-]*\.(com|net|xyz|tk|ml|ga|cf|biz|info|top|site|club|online|work)\b/i,
+  /https?:\/\/[a-z0-9\-]*(gov|aadhaar|pan|bank|rupayer)[a-z0-9\-]*\.(com|net|xyz|tk|ml|ga|biz|info|top|site|club|online|work)/i,
+  // Scheme names combined with commercial/unusual TLDs
+  /(?:pm[-\s]?kisan|pmuy|pm[-\s]?vishwakarma|ganga[-\s]?kalyan|ujjwala|lpg[-\s]?subsidy)[a-z0-9\-]*\.(com|net|xyz|tk|ml|ga|cf|biz|info|top|site|club|online|work|in)\b/i,
 ];
 
-// Match banking/KYC phishing domains (secure, verify, kyc, update, login, account)
-// Also covers parcel/delivery/customs phishing scams
-// These match anywhere in the URL, not just at domain boundaries, to catch subdomains and unusual TLDs
+// Match banking/KYC phishing keywords inside unofficial domains/URLs
 const BANKING_PHISHING_PATTERNS = [
-  // kyc, k-y-c variations
   /k[-]?yc[a-z0-9\-]*/i,
-  // verify, verification variations
   /verif[y]?[a-z0-9\-]*/i,
-  // secure, security variations (when combined with banking terms)
   /secure[a-z0-9\-]*/i,
-  // update, update- variations
   /update[a-z0-9\-]*/i,
-  // login, log-in variations
   /login[a-z0-9\-]*/i,
-  // account, acct variations
   /account[a-z0-9\-]*/i,
-  // parcel, parcel- variations (parcel delivery scams)
   /parcel[a-z0-9\-]*/i,
-  // clearance, customs variations (customs clearance scams)
   /clearance[a-z0-9\-]*/i,
-  // customs variations
   /customs[a-z0-9\-]*/i,
-  // delivery, delivery- variations (parcel delivery scams)
   /delivery[a-z0-9\-]*/i,
-  // payment, payment- variations
   /payment[a-z0-9\-]*/i,
 ];
 
-// Match scheme-name-like domains used for phishing (pm-kisan, pmuy, pm-vishwakarma, ganga-kalyan, etc.)
-// These match anywhere in the URL, not just at domain boundaries, to catch subdomains and unusual TLDs
+// Match scheme-name-like domains used for phishing
 const SCHEME_PHISHING_PATTERNS = [
-  // pm-kisan, pm kisan, pmkisan variations
   /pm[-\s]?kisan[a-z0-9\-]*/i,
-  // pmuy, pm uy, pmuy variations
   /pm[-\s]?uy[a-z0-9\-]*/i,
-  // pm-vishwakarma, pm vishwakarma variations
   /pm[-\s]?vishwakarma[a-z0-9\-]*/i,
-  // ganga-kalyan, ganga kalyan variations
   /ganga[-\s]?kalyan[a-z0-9\-]*/i,
-  // aadhaar, aadhaar- variations (common phishing target)
   /aadhaar[a-z0-9\-]*/i,
 ];
 
+function extractCandidateUrls(text: string): string[] {
+  const matches: string[] = [];
+  // Standard http/https URLs
+  const httpMatches = text.match(/https?:\/\/[^\s<>"',]+/gi);
+  if (httpMatches) matches.push(...httpMatches);
+
+  // Bare domains with paths or popular TLDs
+  const bareMatches = text.match(/\b[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*\.(?:com|net|org|xyz|top|tk|ml|ga|cf|biz|info|site|online|club|work)(?:\/[^\s<>"',]*)?/gi);
+  if (bareMatches) matches.push(...bareMatches);
+
+  // Shortener matches
+  const shortMatches = text.match(/\b(?:bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|t\.co|wa\.me|rb\.gy)\/[^\s<>"',]+/gi);
+  if (shortMatches) matches.push(...shortMatches);
+
+  return Array.from(new Set(matches));
+}
+
 export function detectSuspiciousLink(normalizedText: string): FraudSignalMatch | null {
-  const hasIpUrl = IP_URL_PATTERN.test(normalizedText);
+  const urls = extractCandidateUrls(normalizedText);
 
-  const hasSuspiciousDomain = SUSPICIOUS_DOMAIN_PATTERNS.some((pattern) =>
-    pattern.test(normalizedText)
-  );
-
-  // Check for scheme phishing patterns in URLs
-  const hasSchemePhishing = SCHEME_PHISHING_PATTERNS.some((pattern) => {
-    // Only match if it's in a URL context (http/https)
-    const urlMatches = normalizedText.match(/https?:\/\/[^\s]+/g);
-    if (!urlMatches) return false;
-    return urlMatches.some((url) => pattern.test(url));
-  });
-
-  // Check for banking/KYC phishing patterns in URLs
-  const hasBankingPhishing = BANKING_PHISHING_PATTERNS.some((pattern) => {
-    // Only match if it's in a URL context (http/https)
-    const urlMatches = normalizedText.match(/https?:\/\/[^\s]+/g);
-    if (!urlMatches) return false;
-    return urlMatches.some((url) => pattern.test(url));
-  });
-
-  if (hasIpUrl || hasSuspiciousDomain || hasSchemePhishing || hasBankingPhishing) {
+  // First check IP URL pattern
+  const ipMatch = normalizedText.match(IP_URL_PATTERN);
+  if (ipMatch) {
     return {
       code: SIGNAL.code,
       name: SIGNAL.name,
       severity: SIGNAL.severity,
       weight: SIGNAL.weight,
       explanation: SIGNAL.description,
-      matchedText: normalizedText,
+      matchedText: ipMatch[0].trim(),
     };
+  }
+
+  // Filter out any candidate that belongs to an official government domain (.gov.in, .nic.in)
+  const nonGovUrls = urls.filter((url) => !isOfficialGovDomain(url));
+
+  // Check URL shorteners
+  for (const url of nonGovUrls) {
+    if (SHORTENER_PATTERN.test(url)) {
+      return {
+        code: SIGNAL.code,
+        name: SIGNAL.name,
+        severity: SIGNAL.severity,
+        weight: SIGNAL.weight,
+        explanation: SIGNAL.description,
+        matchedText: url,
+      };
+    }
+  }
+
+  // Check suspicious domains
+  for (const url of nonGovUrls) {
+    for (const pattern of SUSPICIOUS_DOMAIN_PATTERNS) {
+      if (pattern.test(url)) {
+        return {
+          code: SIGNAL.code,
+          name: SIGNAL.name,
+          severity: SIGNAL.severity,
+          weight: SIGNAL.weight,
+          explanation: SIGNAL.description,
+          matchedText: url,
+        };
+      }
+    }
+  }
+
+  // Check scheme phishing patterns in unofficial URLs
+  for (const url of nonGovUrls) {
+    for (const pattern of SCHEME_PHISHING_PATTERNS) {
+      if (pattern.test(url)) {
+        return {
+          code: SIGNAL.code,
+          name: SIGNAL.name,
+          severity: SIGNAL.severity,
+          weight: SIGNAL.weight,
+          explanation: SIGNAL.description,
+          matchedText: url,
+        };
+      }
+    }
+  }
+
+  // Check banking/KYC phishing patterns in unofficial URLs
+  for (const url of nonGovUrls) {
+    for (const pattern of BANKING_PHISHING_PATTERNS) {
+      if (pattern.test(url)) {
+        return {
+          code: SIGNAL.code,
+          name: SIGNAL.name,
+          severity: SIGNAL.severity,
+          weight: SIGNAL.weight,
+          explanation: SIGNAL.description,
+          matchedText: url,
+        };
+      }
+    }
+  }
+
+  // Check standalone suspicious domain patterns in text that might not look like full URLs
+  for (const pattern of SUSPICIOUS_DOMAIN_PATTERNS) {
+    const match = normalizedText.match(pattern);
+    if (match && !isOfficialGovDomain(match[0])) {
+      return {
+        code: SIGNAL.code,
+        name: SIGNAL.name,
+        severity: SIGNAL.severity,
+        weight: SIGNAL.weight,
+        explanation: SIGNAL.description,
+        matchedText: match[0].trim(),
+      };
+    }
   }
 
   return null;

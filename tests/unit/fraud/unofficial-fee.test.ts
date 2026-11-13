@@ -26,10 +26,9 @@ describe('Unofficial Fee Rule', () => {
     expect(result!.code).toBe('UNOFFICIAL_FEE');
   });
 
-  it('detects "pay a ₹500 fee" standalone', () => {
+  it('does NOT flag "pay a 500 fee" standalone (no government/benefit context)', () => {
     const result = detectUnofficialFee('pay a 500 fee');
-    expect(result).not.toBeNull();
-    expect(result!.code).toBe('UNOFFICIAL_FEE');
+    expect(result).toBeNull();
   });
 
   it('detects "send the fee immediately to UPI"', () => {

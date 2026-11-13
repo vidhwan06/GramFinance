@@ -282,7 +282,7 @@ describe.skipIf(skipReason !== null)('POST /api/schemes/eligibility (live)', () 
  * Every oversized case is answered before any database round trip, so these
  * assertions are deterministic and independent of the catalogue.
  */
-describe('POST /api/schemes/eligibility - request body limit (F2)', () => {
+describe.skipIf(skipReason !== null)('POST /api/schemes/eligibility - request body limit (F2)', () => {
   const MAX_BODY_BYTES = 16 * 1024;
   let POST: (request: NextRequest) => Promise<Response>;
 

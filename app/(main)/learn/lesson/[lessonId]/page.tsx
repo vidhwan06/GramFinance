@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useEffect, useState, use, useCallback } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/features/language/hooks/useLanguage';
 import { LessonReader } from '@/features/learning/components/LessonReader';
@@ -46,7 +46,7 @@ export default function LessonDetailPage({ params }: PageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchLesson = async () => {
+  const fetchLesson = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -62,11 +62,11 @@ export default function LessonDetailPage({ params }: PageProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [lessonId, t.learning.lessonNotFound, t.learning.loadLessonError]);
 
   useEffect(() => {
     fetchLesson();
-  }, [lessonId]);
+  }, [fetchLesson]);
 
   /**
    * Jump links are plain in-page anchors, so they work before JavaScript runs

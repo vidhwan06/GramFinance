@@ -71,24 +71,12 @@ function hasPaymentLanguage(text: string): boolean {
     /\bregistration\s*fee\b/,
     /\bactivate\b/,
     /\bunlock\b/,
+    /ಪಾವತಿ/,
+    /ಶುಲ್ಕ/,
+    /ವರ್ಗಾವಣೆ/,
+    /ಹಣ/,
   ];
   return paymentPatterns.some((p) => p.test(text));
-}
-
-/**
- * Check if the message contains urgency/pressure language.
- */
-function hasUrgencyLanguage(text: string): boolean {
-  const urgencyPatterns = [
-    /\bimmediately\b/,
-    /\bright\s*now\b/,
-    /\bnow\b/,
-    /\bquickly\b/,
-    /\bblocked\b/,
-    /\bexpire\b/,
-    /\blast\s*chance\b/,
-  ];
-  return urgencyPatterns.some((p) => p.test(text));
 }
 
 /**
@@ -104,23 +92,16 @@ function analyzePaymentClaim(
 ): SchemeClaimFinding | null {
   if (!hasPaymentLanguage(text)) return null;
 
-  // Check if the message explicitly asks for payment to activate/receive the benefit
-  const paymentToReceivePattern = /pay\b.*(?:to\s+receive|to\s+get|to\s+activate|to\s+unlock)/i;
-  const feeRequestPattern = /(?:processing\s*fee|registration\s*fee|application\s*fee)\s+(?:to\s+receive|to\s+get)/i;
+  // Check if the message explicitly asks for payment to activate/receive/claim the benefit
+  const paymentToReceivePattern = /(?:pay|send)\b.*(?:to\s+(?:receive|get|activate|unlock|claim|obtain|release|avail)|ಪಡೆಯಲು|ಬಿಡುಗಡೆಗೆ)/i;
+  const feeRequestPattern = /(?:processing\s*fee|registration\s*fee|application\s*fee|clearance\s*charge|handling\s*fee|ಶುಲ್ಕ|ಚಾರ್ಜ್)\s*(?:to\s+(?:receive|get|claim|release)|ಪಡೆಯಲು|ಪಾವತಿಸಿ)/i;
 
   const isPaymentClaim = paymentToReceivePattern.test(text) || feeRequestPattern.test(text);
 
   if (!isPaymentClaim) return null;
 
   // Look for official documentation about fees in the scheme data.
-  //
-  // hasOfficialFeeInfo is true only when the scheme carries fee documentation,
-  // which is the sole basis on which a payment claim can be evaluated. Absence
-  // of that documentation is NOT evidence either way: it must resolve to
-  // "unknown", never to "contradicted" (see the module header).
   const hasOfficialFeeInfo = fullScheme?.descriptionEn?.toLowerCase().includes('fee') ?? false;
-
-  const description = fullScheme?.descriptionEn?.substring(0, 200) ?? '';
 
   // With documented fee information the claim is measured against it and can be
   // contradicted; without it there is nothing to measure against, so the honest
@@ -139,6 +120,7 @@ function analyzePaymentClaim(
     claimType: 'payment_requirement',
     status,
     explanation,
+    officialUrl: scheme.officialUrl ?? fullScheme?.officialUrl,
   };
 }
 
@@ -151,19 +133,15 @@ function analyzeBenefitClaim(
   fullScheme: SchemeListItem | undefined
 ): SchemeClaimFinding | null {
   // Check for claims about benefit amounts
-  const amountClaimPattern = /\b(will\s+give|will\s+provide|guaranteed\s+amount|₹\s*\d+)\b/i;
-  const immediatePattern = /\bimmediately\b/i;
+  const amountClaimPattern = /\b(will\s+give|will\s+provide|guaranteed\s+amount|(?:₹|rs\.?|rupees?|ರೂ\.?)\s*\d+)\b/i;
+  const immediatePattern = /\bimmediately|ತಕ್ಷಣ\b/i;
 
   if (!amountClaimPattern.test(text) && !immediatePattern.test(text)) return null;
 
-  // Do NOT infer exact benefit amounts from vague descriptions
-  // Only flag if we have enough evidence to establish a mismatch
-  const hasAmountMention = /₹\s*\d+/.test(text);
+  // Check for amount mention in any common Indian currency format
+  const hasAmountMention = /(?:₹|rs\.?|rupees?|ರೂ\.?)\s*\d+|\d+\s*(?:₹|rs\.?|rupees?|ರೂ\.?)/i.test(text);
 
   if (!hasAmountMention) return null;
-
-  const description = fullScheme?.descriptionEn?.substring(0, 200) ?? '';
-  const hasBenefitAmount = /₹\s*\d+/.test(description);
 
   // If the scheme description doesn't mention benefit amounts, this is unknown
   // Do not treat absence of information as proof of fraud
@@ -181,6 +159,7 @@ function analyzeBenefitClaim(
     claimType: 'benefit_claim',
     status,
     explanation,
+    officialUrl: scheme.officialUrl ?? fullScheme?.officialUrl,
   };
 }
 
@@ -192,7 +171,7 @@ function analyzeEligibilityClaim(
   scheme: RecognizedScheme,
   fullScheme: SchemeListItem | undefined
 ): SchemeClaimFinding | null {
-  const eligibilityClaimPattern = /(?:everyone|all)\s+is\s+(?:automatically|always)\s+(?:eligible|qualified)/i;
+  const eligibilityClaimPattern = /(?:everyone|all|any\s*citizen|all\s*farmers?)\s+(?:is|are)\s+(?:automatically|always)?\s*(?:eligible|qualified)|guaranteed\s+approval\s+for\s+all|ಎಲ್ಲರೂ\s*ಅರ್ಹರು|ಎಲ್ಲರಿಗೂ\s*ಲಭ್ಯ/i;
 
   if (!eligibilityClaimPattern.test(text)) return null;
 
@@ -208,5 +187,6 @@ function analyzeEligibilityClaim(
     claimType: 'eligibility_claim',
     status: 'unknown',
     explanation,
+    officialUrl: scheme.officialUrl ?? fullScheme?.officialUrl,
   };
 }

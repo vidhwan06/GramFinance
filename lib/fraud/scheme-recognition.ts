@@ -17,14 +17,43 @@ const MAX_NAME_LENGTH = 200;
 
 /** Common aliases/abbreviations mapped to canonical scheme names */
 const SCHEME_ALIASES: Record<string, string[]> = {
-  'PM-KISAN': ['PM KISAN', 'Pradhan Mantri Kisan Samman Nidhi', 'Pm Kisan', 'Pradhan Mantri Kisan'],
-  'PMUY': ['Pradhan Mantri Ujjwala Yojana', 'Pm Ujjwala', 'Ujjwala Yojana'],
-  'PM-VISHWAKARMA': ['Pradhan Mantri Vishwakarma', 'Pm Vishwakarma', 'Pm Vishwa Karma'],
-  'GANGA KALYAN': ['Ganga Kalyan Yojana', 'Ganga Kalyan Scheme'],
+  'PM-KISAN': [
+    'PM KISAN',
+    'Pradhan Mantri Kisan Samman Nidhi',
+    'Pm Kisan',
+    'Pradhan Mantri Kisan',
+    'ಪಿಎಂ ಕಿಸಾನ್',
+    'ಪಿಎಂ-ಕಿಸಾನ್',
+    'ಪ್ರಧಾನ ಮಂತ್ರಿ ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ',
+    'ಪಿಎಂ ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ',
+  ],
+  'PMUY': [
+    'Pradhan Mantri Ujjwala Yojana',
+    'Pm Ujjwala',
+    'Ujjwala Yojana',
+    'ಪಿಎಂ ಉಜ್ವಲ',
+    'ಉಜ್ವಲ ಯೋಜನೆ',
+    'ಪ್ರಧಾನ ಮಂತ್ರಿ ಉಜ್ವಲ ಯೋಜನೆ',
+  ],
+  'PM-VISHWAKARMA': [
+    'Pradhan Mantri Vishwakarma',
+    'Pm Vishwakarma',
+    'Pm Vishwa Karma',
+    'ಪಿಎಂ ವಿಶ್ವಕರ್ಮ',
+    'ವಿಶ್ವಕರ್ಮ ಯೋಜನೆ',
+    'ಪ್ರಧಾನ ಮಂತ್ರಿ ವಿಶ್ವಕರ್ಮ ಯೋಜನೆ',
+  ],
+  'GANGA KALYAN': [
+    'Ganga Kalyan Yojana',
+    'Ganga Kalyan Scheme',
+    'ಗಂಗಾ ಕಲ್ಯಾಣ',
+    'ಗಂಗಾ ಕಲ್ಯಾಣ ಯೋಜನೆ',
+  ],
 };
 
 /**
  * Normalizes a scheme name for deterministic matching.
+ * Preserves alphanumeric characters and Kannada script (U+0C80 to U+0CFF).
  */
 function normalizeSchemeName(name: string): string {
   return name
@@ -32,7 +61,7 @@ function normalizeSchemeName(name: string): string {
     .replace(/\s+/g, ' ')
     .toLowerCase()
     .replace(/[_\-\s]+/g, ' ')
-    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/[^a-z0-9\s\u0C80-\u0CFF]/g, '')
     .trim();
 }
 
@@ -43,10 +72,19 @@ function buildSchemeLookup(schemes: SchemeListItem[]): Map<string, SchemeListIte
   const lookup = new Map<string, SchemeListItem>();
 
   for (const scheme of schemes) {
-    const normalized = normalizeSchemeName(scheme.nameEn);
-    if (normalized.length > 0 && normalized.length <= MAX_NAME_LENGTH) {
-      if (!lookup.has(normalized)) {
-        lookup.set(normalized, scheme);
+    const normalizedEn = normalizeSchemeName(scheme.nameEn);
+    if (normalizedEn.length > 0 && normalizedEn.length <= MAX_NAME_LENGTH) {
+      if (!lookup.has(normalizedEn)) {
+        lookup.set(normalizedEn, scheme);
+      }
+    }
+
+    if (scheme.nameKn) {
+      const normalizedKn = normalizeSchemeName(scheme.nameKn);
+      if (normalizedKn.length > 0 && normalizedKn.length <= MAX_NAME_LENGTH) {
+        if (!lookup.has(normalizedKn)) {
+          lookup.set(normalizedKn, scheme);
+        }
       }
     }
   }
@@ -61,7 +99,7 @@ function matchToken(
   token: string,
   lookup: Map<string, SchemeListItem>
 ): SchemeListItem | null {
-  const cleaned = token.replace(/[^a-z0-9\s]/g, '').toLowerCase().trim();
+  const cleaned = token.replace(/[^a-z0-9\s\u0C80-\u0CFF]/g, '').toLowerCase().trim();
   if (cleaned.length < 2) return null;
 
   // Direct normalized match
@@ -74,7 +112,10 @@ function matchToken(
     for (const alias of aliases) {
       if (normalizeSchemeName(alias) === cleaned) {
         for (const [, scheme] of lookup) {
-          if (normalizeSchemeName(scheme.nameEn) === normalizeSchemeName(alias)) {
+          if (
+            normalizeSchemeName(scheme.nameEn) === normalizeSchemeName(alias) ||
+            (scheme.nameKn && normalizeSchemeName(scheme.nameKn) === normalizeSchemeName(alias))
+          ) {
             return scheme;
           }
         }
@@ -105,8 +146,8 @@ export function recognizeSchemes(
   const seen = new Set<string>();
   const results: RecognizedScheme[] = [];
 
-  // Match individual tokens
-  const tokens = text.split(/[^a-zA-Z0-9]+/).filter((w) => w.length >= 2);
+  // Match individual tokens (alphanumeric + Kannada)
+  const tokens = text.split(/[^a-zA-Z0-9\u0C80-\u0CFF]+/).filter((w) => w.length >= 2);
   for (const token of tokens) {
     const scheme = matchToken(token, lookup);
     if (scheme && !seen.has(scheme.id)) {
@@ -115,7 +156,7 @@ export function recognizeSchemes(
         schemeId: scheme.id,
         schemeCode: scheme.nameEn.replace(/\s+/g, '-').toUpperCase(),
         schemeName: scheme.nameEn,
-        officialUrl: undefined,
+        officialUrl: scheme.officialUrl,
         matchedText: scheme.nameEn,
       });
     }
@@ -132,14 +173,30 @@ export function recognizeSchemes(
           schemeId: scheme.id,
           schemeCode: scheme.nameEn.replace(/\s+/g, '-').toUpperCase(),
           schemeName: scheme.nameEn,
-          officialUrl: undefined,
+          officialUrl: scheme.officialUrl,
           matchedText: scheme.nameEn,
         });
       }
     }
+
+    if (scheme.nameKn) {
+      const normalizedNameKn = normalizeSchemeName(scheme.nameKn);
+      if (normalizedNameKn.length >= 3 && normalizedText.includes(normalizedNameKn)) {
+        if (!seen.has(scheme.id)) {
+          seen.add(scheme.id);
+          results.push({
+            schemeId: scheme.id,
+            schemeCode: scheme.nameEn.replace(/\s+/g, '-').toUpperCase(),
+            schemeName: scheme.nameEn,
+            officialUrl: scheme.officialUrl,
+            matchedText: scheme.nameKn,
+          });
+        }
+      }
+    }
   }
 
-  // Match multi-word aliases (e.g., "Pradhan Mantri Kisan Samman Nidhi")
+  // Match multi-word aliases (English and Kannada)
   const cleanedTextNoSpaces = normalizedText.replace(/\s+/g, '');
   for (const [canonical, aliases] of Object.entries(SCHEME_ALIASES)) {
     for (const alias of aliases) {
@@ -147,18 +204,19 @@ export function recognizeSchemes(
       if (normalizedAlias.length >= 3 && cleanedTextNoSpaces.includes(normalizedAlias)) {
         // Look up the canonical name in the lookup
         const canonicalNormalized = normalizeSchemeName(canonical);
-        if (lookup.has(canonicalNormalized)) {
-          const scheme = lookup.get(canonicalNormalized)!;
-          if (!seen.has(scheme.id)) {
-            seen.add(scheme.id);
-            results.push({
-              schemeId: scheme.id,
-              schemeCode: scheme.nameEn.replace(/\s+/g, '-').toUpperCase(),
-              schemeName: scheme.nameEn,
-              officialUrl: undefined,
-              matchedText: alias,
-            });
-          }
+        const scheme = lookup.get(canonicalNormalized) ?? activeSchemes.find(
+          (s) => normalizeSchemeName(s.nameEn) === canonicalNormalized ||
+                 (s.nameKn && normalizeSchemeName(s.nameKn) === canonicalNormalized)
+        );
+        if (scheme && !seen.has(scheme.id)) {
+          seen.add(scheme.id);
+          results.push({
+            schemeId: scheme.id,
+            schemeCode: scheme.nameEn.replace(/\s+/g, '-').toUpperCase(),
+            schemeName: scheme.nameEn,
+            officialUrl: scheme.officialUrl,
+            matchedText: alias,
+          });
         }
       }
     }

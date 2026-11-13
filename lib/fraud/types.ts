@@ -6,6 +6,8 @@
  * without a database connection.
  */
 
+import type { AIFraudAnalysis } from '@/lib/fraud/ai-types';
+
 export type FraudInputType =
   | 'message'
   | 'url'
@@ -60,6 +62,18 @@ export interface FraudCheckResult {
   recommendations: Recommendation[];
   recognizedSchemes: RecognizedScheme[];
   schemeFindings: SchemeClaimFinding[];
+
+  // ── Hybrid engine (Layer 2 + 3) fields ────────────────────────────
+  // Present when the hybrid engine was used; absent when only the
+  // deterministic engine ran. All optional for backward compatibility.
+  aiAnalysis?: AIFraudAnalysis | null;
+  aiAvailable?: boolean;
+  hybridClassification?: 'HIGH_RISK' | 'SUSPICIOUS' | 'LOW_RISK' | 'INSUFFICIENT_EVIDENCE';
+  hybridRiskScore?: number;
+  hybridConfidence?: number;
+  hybridExplanation?: string;
+  inputLanguage?: string;
+  processingTimeMs?: number;
 }
 
 export interface FraudCheckRequest {

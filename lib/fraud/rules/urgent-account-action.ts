@@ -23,8 +23,12 @@ const SIGNAL = {
 const ACCOUNT_CONTEXT_KEYWORDS = [
   /kyc/i,
   /know\s+your\s+customer/i,
-  /verif[y|ication]/i,
+  /(?:verify|verification)/i,
   /account\s+(?:detail|update|suspend|block|close|freeze|lock)/i,
+  /account\s+(?:has\s+been|is|was)\s+(?:blocked|suspended|frozen|locked|closed|deactivated)/i,
+  /electricity\s+(?:connection|power|supply)?\s*(?:will\s+be|is)\s+(?:disconnected|cut)/i,
+  /sim\s*(?:card)?\s*(?:will\s+be|is)\s+(?:blocked|deactivated)/i,
+  /service\s+(?:will\s+be|is)\s+(?:disconnected|suspended)/i,
   /login/i,
   /password/i,
   /pin/i,
@@ -37,6 +41,14 @@ const ACCOUNT_CONTEXT_KEYWORDS = [
   /reactivate/i,
   /update\s+your\s+account/i,
   /complete\s+verification/i,
+  // Kannada account/threat context
+  /ಖಾತೆ\s*(?:ಬ್ಲಾಕ್|ಅಮಾನತು|ರದ್ದು|ನಿರ್ಬಂಧ|ವಿವರ)/i,
+  /ವಿದ್ಯುತ್\s*(?:ಸಂಪರ್ಕ\s*)?ಕಡಿತ/i,
+  /ಸಿಮ್\s*(?:ಬ್ಲಾಕ್|ರದ್ದು|ನಿರ್ಬಂಧ)/i,
+  /ಕೆವೈಸಿ/i,
+  /ಲಾಗಿನ್/i,
+  /ಪಾಸ್‌ವರ್ಡ್/i,
+  /ಪಿನ್/i,
 ];
 
 // Urgency/threat patterns (similar to urgent-payment but focused on account actions)
@@ -59,6 +71,15 @@ const URGENCY_PATTERNS = [
   /avoid\s+(?:account\s+)?(?:suspension|block|closure)/i,
   /prevent\s+(?:account\s+)?(?:suspension|block|closure)/i,
   /expired\s+(?:kyc|verification)/i,
+  // Kannada urgency patterns
+  /ತಕ್ಷಣ/i,
+  /ಈಗಲೇ/i,
+  /ಇಂದು\s*ರಾತ್ರಿ/i,
+  /(?:೨೪|24)\s*ಗಂಟೆ/i,
+  /ತುರ್ತು/i,
+  /ಕೊನೆಯ\s*ಅವಕಾಶ/i,
+  /ಕೊನೆಯ\s*ದಿನಾಂಕ/i,
+  /ಇಂದೇ/i,
 ];
 
 /**
@@ -93,7 +114,9 @@ export function detectUrgentAccountAction(
   const hasPaymentLanguage =
     /\bpay\b/i.test(normalizedText) ||
     /\bsend\s+money\b/i.test(normalizedText) ||
-    /\btransfer\b/i.test(normalizedText);
+    /\btransfer\b/i.test(normalizedText) ||
+    /ಪಾವತಿ/i.test(normalizedText) ||
+    /ಪಾವತಿಸಿ/i.test(normalizedText);
 
   if (hasAccountContext && hasUrgency && !hasPaymentLanguage) {
     return {

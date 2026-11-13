@@ -218,6 +218,11 @@ export const ROUTE_LIMITS = {
   authSession: { scope: 'auth-session', max: 60, windowMs: 60_000 },
   /** One query plus a pure engine; 1.4 KB response. */
   fraud: { scope: 'fraud', max: 20, windowMs: 60_000 },
+  /**
+   * Fraud check with AI analysis — Gemini calls are more expensive than
+   * deterministic checks, so the budget is tighter.
+   */
+  fraudAI: { scope: 'fraud-ai', max: 8, windowMs: 60_000 },
   /** Four queries and a 30 KB response — the most expensive read path. */
   eligibility: { scope: 'eligibility', max: 12, windowMs: 60_000 },
   /** Authenticated and keyed per user, not per IP. */

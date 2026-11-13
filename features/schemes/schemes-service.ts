@@ -48,6 +48,7 @@ export interface SchemeListItem {
   states: string[];
   lastVerified: string;
   status: SchemeStatus;
+  officialUrl?: string;
 }
 
 export interface OfficialSource {
@@ -151,6 +152,7 @@ function toListItem(row: SchemeRow): SchemeListItem {
     states: row.states ?? [],
     lastVerified: row.last_verified,
     status: row.status,
+    officialUrl: row.official_url,
   };
 }
 

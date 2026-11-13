@@ -26,6 +26,15 @@ const PAYMENT_KEYWORDS = [
   /\bsend\s+payment\b/i,
   /\btransfer\b/i,
   /\bsend\s+immediately\b/i,
+  /\bdeposit\b/i,
+  /\bremit\b/i,
+  /\brecharge\b/i,
+  // Kannada payment keywords
+  /ಪಾವತಿ/i,
+  /ಪಾವತಿಸಿ/i,
+  /ಹಣ\s*(?:ವರ್ಗಾಯಿಸಿ|ಕಳುಹಿಸಿ|ಪಾವತಿಸಿ)/i,
+  /ವರ್ಗಾವಣೆ\s*ಮಾಡಿ/i,
+  /ಠೇವಣಿ/i,
 ];
 
 const URGENCY_PATTERNS = [
@@ -44,6 +53,17 @@ const URGENCY_PATTERNS = [
   /within\s+\d+\s+minutes/i,
   /reactivate/i,
   /final\s+notice/i,
+  /today\s+itself/i,
+  /before\s+tonight/i,
+  // Kannada urgency patterns
+  /ತಕ್ಷಣ/i,
+  /ಈಗಲೇ/i,
+  /ತುರ್ತು/i,
+  /ಇಂದೇ/i,
+  /ಇಂದು\s*ರಾತ್ರಿ/i,
+  /ಕೊನೆಯ\s*ಅವಕಾಶ/i,
+  /ಕೊನೆಯ\s*ದಿನಾಂಕ/i,
+  /(?:೨೪|24)\s*ಗಂಟೆ/i,
 ];
 
 /**

@@ -94,22 +94,31 @@ const SIGNAL_NAME_EN_MAP: Record<string, string> = {
  * Only translates if the fallback text matches the expected English text.
  * Otherwise, returns the fallback as-is (for custom test data, etc.).
  */
+function isKannada(t: TranslationKeys): boolean {
+  return t.appName === 'ಗ್ರಾಮ್‌ಫೈನಾನ್ಸ್' || t.fraud.signalTitleOtpRequest === 'OTP ವಿನಂತಿ';
+}
+
+/**
+ * Get the translated signal title for a given signal code.
+ * In Kannada, returns the Kannada translation from translations/kn.ts.
+ * In English, preserves the provided fallback name.
+ */
 export function getTranslatedSignalName(
   code: string,
   fallbackName: string,
   t: TranslationKeys
 ): string {
-  const key = SIGNAL_TITLE_KEY_MAP[code];
-  const expectedEn = SIGNAL_NAME_EN_MAP[code];
-  if (key && expectedEn && fallbackName === expectedEn) {
-    return (t.fraud as Record<string, string>)[key] ?? fallbackName;
+  if (isKannada(t)) {
+    const key = SIGNAL_TITLE_KEY_MAP[code];
+    if (key && (t.fraud as Record<string, string>)[key]) {
+      return (t.fraud as Record<string, string>)[key];
+    }
   }
   return fallbackName;
 }
 
 /**
  * Maps signal codes to their expected English explanation text.
- * Used to verify that the fallback text matches before translating.
  */
 const SIGNAL_EXPLANATION_EN_MAP: Record<string, string> = {
   OTP_REQUEST: 'The message asks you to share a one-time password (OTP) or verification code.',
@@ -124,18 +133,19 @@ const SIGNAL_EXPLANATION_EN_MAP: Record<string, string> = {
 
 /**
  * Get the translated signal explanation for a given signal code.
- * Only translates if the fallback text matches the expected English text.
- * Otherwise, returns the fallback as-is (for custom test data, etc.).
+ * In Kannada, returns the Kannada translation from translations/kn.ts.
+ * In English, preserves the provided fallback explanation.
  */
 export function getTranslatedSignalExplanation(
   code: string,
   fallbackExplanation: string,
   t: TranslationKeys
 ): string {
-  const key = SIGNAL_EXPLANATION_KEY_MAP[code];
-  const expectedEn = SIGNAL_EXPLANATION_EN_MAP[code];
-  if (key && expectedEn && fallbackExplanation === expectedEn) {
-    return (t.fraud as Record<string, string>)[key] ?? fallbackExplanation;
+  if (isKannada(t)) {
+    const key = SIGNAL_EXPLANATION_KEY_MAP[code];
+    if (key && (t.fraud as Record<string, string>)[key]) {
+      return (t.fraud as Record<string, string>)[key];
+    }
   }
   return fallbackExplanation;
 }

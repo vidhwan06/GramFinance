@@ -60,6 +60,20 @@ const REQUEST_PATTERNS = [
   /share\s+[^.]*?\botp\b/i,
   /send\s+[^.]*?\botp\b/i,
   /give\s+[^.]*?\botp\b/i,
+  /forward\s+[^.]*?\botp\b/i,
+  /submit\s+[^.]*?\botp\b/i,
+  /disclose\s+[^.]*?\botp\b/i,
+  /reply\s+with\s+[^.]*?\botp\b/i,
+  /tell\s+[^.]*?\botp\b/i,
+  /confirm\s+[^.]*?\botp\b/i,
+  /verify\s+[^.]*?\botp\b/i,
+  // Verification code / one-time password / security code request patterns
+  /(?:share|send|give|provide|enter|input|tell|confirm|forward)\s+[^.]*?\b(?:verification\s*code|one-time\s*password|security\s*code)\b/i,
+  /\b(?:verification\s*code|one-time\s*password|security\s*code)\b[^.]*?(?:share|send|give|provide|enter|input|tell|confirm|forward)/i,
+  // Kannada request patterns
+  /(?:ಕಳುಹಿಸಿ|ಹಂಚಿಕೊಳ್ಳಿ|ನೀಡಿ|ತಿಳಿಸಿ|ನಮೂದಿಸಿ|ಹಾಕಿ)[^.]*?(?:ಒಟಿಪಿ|otp|ದೃಢೀಕರಣ\s*ಕೋಡ್)/i,
+  /(?:ಒಟಿಪಿ|otp|ದೃಢೀಕರಣ\s*ಕೋಡ್)[^.]*?(?:ಕಳುಹಿಸಿ|ಹಂಚಿಕೊಳ್ಳಿ|ನೀಡಿ|ತಿಳಿಸಿ|ನಮೂದಿಸಿ|ಹಾಕಿ)/i,
+  /ಬಂದಿರುವ\s*(?:ಒಟಿಪಿ|otp|ದೃಢೀಕರಣ\s*ಕೋಡ್)/i,
 ];
 
 // Negative indicators - the message is warning against sharing, not requesting
@@ -69,6 +83,10 @@ const NEGATIVE_PATTERNS = [
   /\bdon['’]t\s+share\b/i,
   /\byou\s+should\s+never\s+share\b/i,
   /\bnever\s+give\s+anyone\b/i,
+  // Kannada negative indicators
+  /(?:ಯಾರಿಗೂ|ಯಾರೊಂದಿಗೂ|ಎಂದಿಗೂ)\s*[^.]*?(?:ಒಟಿಪಿ|otp)[^.]*?(?:ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|ನೀಡಬೇಡಿ|ತಿಳಿಸಬೇಡಿ|ಕೊಡಬೇಡಿ|ಹಂಚಬೇಡಿ)/i,
+  /(?:ಒಟಿಪಿ|otp)[^.]*?(?:ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|ನೀಡಬೇಡಿ|ತಿಳಿಸಬೇಡಿ|ಕೊಡಬೇಡಿ|ಹಂಚಬೇಡಿ)/i,
+  /(?:ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|ನೀಡಬೇಡಿ|ತಿಳಿಸಬೇಡಿ|ಕೊಡಬೇಡಿ|ಹಂಚಬೇಡಿ)[^.]*?(?:ಒಟಿಪಿ|otp)/i,
 ];
 
 /**
@@ -93,7 +111,10 @@ export function detectOtpRequest(normalizedText: string): FraudSignalMatch | nul
     /\botp\b/i.test(normalizedText) ||
     /one-time\s+password/i.test(normalizedText) ||
     /verification\s+code/i.test(normalizedText) ||
-    /security\s+code/i.test(normalizedText);
+    /security\s+code/i.test(normalizedText) ||
+    /ಒಟಿಪಿ/i.test(normalizedText) ||
+    /ದೃಢೀಕರಣ\s*ಕೋಡ್/i.test(normalizedText) ||
+    /ಒನ್[- ]?ಟೈಮ್\s*ಪಾಸ್‌ವರ್ಡ್/i.test(normalizedText);
 
   const hasRequestLanguage = REQUEST_PATTERNS.some((pattern) =>
     pattern.test(normalizedText)

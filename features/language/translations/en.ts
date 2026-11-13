@@ -392,6 +392,21 @@ export const en = {
     recommendationFakeGovernmentClaim1: 'Verify the scheme through its official government source.',
     recommendationGeneral1: 'If you are unsure, verify the claim using an official government channel before taking action.',
     recommendationGeneral2: 'If you suspect fraud, call the national cybercrime helpline: 1930.',
+
+    // AI-powered analysis
+    aiAnalysisTitle: 'AI-powered analysis',
+    aiUnavailableTitle: 'AI analysis unavailable',
+    aiUnavailableDesc: 'AI-powered contextual analysis is temporarily unavailable. Results are based on deterministic fraud rules only.',
+    aiHighRisk: 'High risk',
+    aiSuspicious: 'Suspicious',
+    aiLowRisk: 'Low risk',
+    aiInsufficientEvidence: 'Insufficient evidence',
+    aiConfidence: 'AI confidence',
+    aiHybridConfidence: 'Hybrid confidence',
+    aiTechniques: 'Detected techniques',
+    aiExcerpts: 'Suspicious excerpts',
+    aiMissingInfo: 'Missing information',
+    aiVerifyExternally: 'External verification recommended — verify this claim through official government channels before taking any action.',
   },
   learning: {
     title: 'Financial Learning & Safety',

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, use } from 'react';
+import React, { useEffect, useState, use, useCallback } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/features/language/hooks/useLanguage';
 import type { LessonCategory, LessonSummary } from '@/features/learning/types';
@@ -32,7 +32,7 @@ export default function ModulePage({ params }: PageProps) {
 
   const isValidCategory = VALID_CATEGORIES.includes(category as LessonCategory);
 
-  const fetchLessons = async () => {
+  const fetchLessons = useCallback(async () => {
     if (!isValidCategory) return;
     setLoading(true);
     setError(null);
@@ -49,11 +49,11 @@ export default function ModulePage({ params }: PageProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [category, isValidCategory, t.learning.errorMessage]);
 
   useEffect(() => {
     fetchLessons();
-  }, [category]);
+  }, [fetchLessons]);
 
   if (!isValidCategory) {
     return (

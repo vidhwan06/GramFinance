@@ -78,6 +78,12 @@ const REQUEST_PATTERNS = [
   /send\s+[^.]*?\b(?:banking\s+)?password\b/i,
   /give\s+[^.]*?\b(?:atm\s+)?pin\b/i,
   /give\s+[^.]*?\b(?:banking\s+)?password\b/i,
+  // MPIN / UPI PIN / CVV / Card number patterns
+  /(?:send|share|give|provide|enter|input|tell|disclose)\s+[^.]*?\b(?:cvv2?|mpin|upi\s*pin|card\s*number|debit\s*card|atm\s*card)\b/i,
+  /\b(?:cvv2?|mpin|upi\s*pin)\b[^.]*?(?:send|share|give|provide|enter|input|tell)/i,
+  // Kannada credential request patterns
+  /(?:ಕಳುಹಿಸಿ|ಹಂಚಿಕೊಳ್ಳಿ|ನೀಡಿ|ತಿಳಿಸಿ|ನಮೂದಿಸಿ|ಹಾಕಿ)[^.]*?(?:ಪಾಸ್‌ವರ್ಡ್|ಪಿನ್|ಎಂಪಿನ್|ಸಿವಿವಿ|ಕಾರ್ಡ್\s*ಸಂಖ್ಯೆ)/i,
+  /(?:ಪಾಸ್‌ವರ್ಡ್|ಪಿನ್|ಎಂಪಿನ್|ಸಿವಿವಿ|ಕಾರ್ಡ್\s*ಸಂಖ್ಯೆ)[^.]*?(?:ಕಳುಹಿಸಿ|ಹಂಚಿಕೊಳ್ಳಿ|ನೀಡಿ|ತಿಳಿಸಿ|ನಮೂದಿಸಿ|ಹಾಕಿ)/i,
 ];
 
 // Negative indicators
@@ -88,6 +94,9 @@ const NEGATIVE_PATTERNS = [
   /\byou\s+should\s+never\s+share\b/i,
   /\bkeep\s+your\s+(password|pin)\b/i,
   /\bprivate\s+(password|pin)\b/i,
+  // Kannada negative indicators
+  /(?:ಯಾರಿಗೂ|ಯಾರೊಂದಿಗೂ|ಎಂದಿಗೂ)\s*[^.]*?(?:ಪಾಸ್‌ವರ್ಡ್|ಪಿನ್|ಸಿವಿವಿ|ಎಂಪಿನ್)[^.]*?(?:ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|ನೀಡಬೇಡಿ|ತಿಳಿಸಬೇಡಿ|ಕೊಡಬೇಡಿ|ಹಂಚಬೇಡಿ)/i,
+  /(?:ಪಾಸ್‌ವರ್ಡ್|ಪಿನ್|ಸಿವಿವಿ|ಎಂಪಿನ್)[^.]*?(?:ಹಂಚಿಕೊಳ್ಳಬೇಡಿ|ನೀಡಬೇಡಿ|ತಿಳಿಸಬೇಡಿ|ಕೊಡಬೇಡಿ|ಹಂಚಬೇಡಿ)/i,
 ];
 
 /**
@@ -113,10 +122,19 @@ export function detectAccountAccessRequest(
   const hasCredentialKeyword =
     /\bpassword\b/i.test(normalizedText) ||
     /\bpin\b/i.test(normalizedText) ||
+    /\bmpin\b/i.test(normalizedText) ||
+    /\bcvv2?\b/i.test(normalizedText) ||
+    /\bcard\s*number\b/i.test(normalizedText) ||
     /\blogin\s+credentials?\b/i.test(normalizedText) ||
     /\batm\s+pin\b/i.test(normalizedText) ||
     /\bdebit\s+pin\b/i.test(normalizedText) ||
-    /\bbanking\s+password\b/i.test(normalizedText);
+    /\bbanking\s+password\b/i.test(normalizedText) ||
+    /ಪಾಸ್‌ವರ್ಡ್/i.test(normalizedText) ||
+    /ಪಿನ್/i.test(normalizedText) ||
+    /ಎಂಪಿನ್/i.test(normalizedText) ||
+    /ಸಿವಿವಿ/i.test(normalizedText) ||
+    /ಕಾರ್ಡ್\s*ಸಂಖ್ಯೆ/i.test(normalizedText) ||
+    /ಖಾತೆ\s*ವಿವರ/i.test(normalizedText);
 
   const hasRequestLanguage = REQUEST_PATTERNS.some((pattern) =>
     pattern.test(normalizedText)

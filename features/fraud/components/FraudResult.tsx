@@ -5,14 +5,14 @@ import { useLanguage } from '@/features/language/hooks/useLanguage';
 import { FraudRiskSummary, FraudExplanation, FraudSignalList, SchemeFindings, FraudRecommendations, EmptyResult } from './';
 import { copy } from '@/features/fraud/presentation/copy';
 import type { FraudCheckResult } from '@/lib/fraud/types';
-import { Headset, RefreshCw } from 'lucide-react';
+import { Headset, RefreshCw, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
 
 /**
  * Result section shown after a successful fraud check.
  *
  * Stitch composition — asymmetric 8/4 inspection breakdown:
  *   - Risk summary banner (verdict + seal), low / medium / high
- *   - Left column: message summary, scheme findings, warning signals
+ *   - Left column: message summary, scheme findings, warning signals, AI analysis
  *   - Right column: action checklist, "test another message", human-help tile
  *   - Limitation disclaimer footer
  *
@@ -37,6 +37,10 @@ export function FraudResult({
 
   const hasSchemeBlock = result.recognizedSchemes.length > 0;
 
+  const hasAIAnalysis = !!result.aiAnalysis && result.aiAvailable;
+  const hybridClass = result.hybridClassification;
+  const hybridConfidence = result.hybridConfidence;
+
   // Render empty state when there are no warning signs
   if (hasNoSignals && !hasSchemeBlock && !isLoading) {
     return (
@@ -49,7 +53,13 @@ export function FraudResult({
   return (
     <div className="space-y-space-lg" aria-live="polite" aria-busy={isLoading}>
       {/* Verdict banner */}
-      <FraudRiskSummary riskLevel={result.riskLevel} riskScore={result.riskScore} />
+      <FraudRiskSummary
+        riskLevel={result.riskLevel}
+        riskScore={result.riskScore}
+        hybridClassification={hybridClass}
+        hybridConfidence={hybridConfidence}
+        aiAvailable={result.aiAvailable}
+      />
 
       {/* Asymmetric inspection breakdown: 8 cols findings, 4 cols action guide */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
@@ -79,6 +89,29 @@ export function FraudResult({
               </h3>
               <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
                 {t.fraud.explanationNoWarningDesc}
+              </p>
+            </section>
+          )}
+
+          {/* AI-powered contextual analysis */}
+          {hasAIAnalysis && result.aiAnalysis && (
+            <AIPoweredAnalysis analysis={result.aiAnalysis} t={t} />
+          )}
+
+          {/* AI unavailable notice */}
+          {result.aiAvailable === false && (
+            <section
+              aria-labelledby="ai-unavailable-heading"
+              className="rounded-xl bg-surface-container-low shadow-sm border border-outline-variant/50 p-space-md lg:p-space-lg"
+            >
+              <h3
+                id="ai-unavailable-heading"
+                className="font-title-md text-title-md text-on-surface mb-space-sm"
+              >
+                {t.fraud.aiUnavailableTitle}
+              </h3>
+              <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                {t.fraud.aiUnavailableDesc}
               </p>
             </section>
           )}
@@ -126,6 +159,145 @@ export function FraudResult({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * AI-powered contextual analysis display.
+ * Shows the AI's classification, confidence, detected techniques,
+ * suspicious excerpts, and recommended actions.
+ */
+function AIPoweredAnalysis({
+  analysis,
+  t,
+}: {
+  analysis: NonNullable<FraudCheckResult['aiAnalysis']>;
+  t: ReturnType<typeof useLanguage>['t'];
+}) {
+  const classificationLabels: Record<string, string> = {
+    HIGH_RISK: t.fraud.aiHighRisk,
+    SUSPICIOUS: t.fraud.aiSuspicious,
+    LOW_RISK: t.fraud.aiLowRisk,
+    INSUFFICIENT_EVIDENCE: t.fraud.aiInsufficientEvidence,
+  };
+
+  const classificationTones: Record<string, string> = {
+    HIGH_RISK: 'bg-error-container text-on-error-container',
+    SUSPICIOUS: 'bg-warning-500/15 text-warning-700',
+    LOW_RISK: 'bg-secondary-container text-on-secondary-container',
+    INSUFFICIENT_EVIDENCE: 'bg-surface-container-highest text-on-surface',
+  };
+
+  return (
+    <section
+      aria-labelledby="ai-analysis-heading"
+      className="rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/50 p-space-md lg:p-space-lg space-y-space-md"
+    >
+      <div className="flex items-start gap-space-sm">
+        <ShieldAlert className="h-5 w-5 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h3
+            id="ai-analysis-heading"
+            className="font-title-md text-title-md text-on-surface mb-space-sm"
+          >
+            {t.fraud.aiAnalysisTitle}
+          </h3>
+          <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+            {analysis.summary}
+          </p>
+        </div>
+      </div>
+
+      {/* Classification badge */}
+      <div className={`flex items-center gap-2 ${classificationTones[analysis.classification]}`}>
+        <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="font-label-md text-label-md font-semibold">
+          {classificationLabels[analysis.classification]}
+        </span>
+        <span className="ml-auto font-label-sm text-label-sm font-normal">
+          {t.fraud.aiConfidence}: {analysis.confidence}%
+        </span>
+      </div>
+
+      {/* Detected techniques */}
+      {analysis.techniques.length > 0 && (
+        <div>
+          <h4 className="font-label-sm text-label-sm text-secondary font-semibold uppercase tracking-wider mb-space-sm block">
+            {t.fraud.aiTechniques}
+          </h4>
+          <ul className="space-y-space-sm" role="list">
+            {analysis.techniques.map((tech, idx) => (
+              <li key={idx} className="flex items-start gap-2 p-space-sm rounded-lg bg-surface-container-low border border-outline-variant/40">
+                <span className="font-label-sm text-label-sm text-on-surface-variant shrink-0 mt-0.5">
+                  {idx + 1}.
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-body-sm text-body-sm text-on-surface leading-relaxed">
+                    {tech.technique}
+                  </p>
+                  {tech.evidence && (
+                    <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                      {tech.evidence}
+                    </p>
+                  )}
+                  {tech.excerpt && (
+                    <p className="font-body-sm text-body-sm text-on-surface-variant italic mt-1">
+                      "{tech.excerpt}"
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Suspicious excerpts */}
+      {analysis.suspiciousExcerpts.length > 0 && (
+        <div>
+          <h4 className="font-label-sm text-label-sm text-secondary font-semibold uppercase tracking-wider mb-space-sm block">
+            {t.fraud.aiExcerpts}
+          </h4>
+          <ul className="space-y-space-sm" role="list">
+            {analysis.suspiciousExcerpts.map((excerpt, idx) => (
+              <li key={idx} className="p-space-sm rounded-lg bg-surface-container-low border border-outline-variant/40">
+                <p className="font-body-sm text-body-sm text-on-surface-variant italic leading-relaxed">
+                  "{excerpt}"
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Missing information */}
+      {analysis.missingInformation.length > 0 && (
+        <div>
+          <h4 className="font-label-sm text-label-sm text-secondary font-semibold uppercase tracking-wider mb-space-sm block">
+            {t.fraud.aiMissingInfo}
+          </h4>
+          <ul className="space-y-space-sm" role="list">
+            {analysis.missingInformation.map((info, idx) => (
+              <li key={idx} className="flex items-start gap-2 p-space-sm rounded-lg bg-surface-container-low border border-outline-variant/40">
+                <Info className="h-4 w-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+                <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                  {info}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* External verification */}
+      {analysis.externalVerificationNeeded && (
+        <div className="p-space-sm rounded-lg bg-warning-500/10 border border-warning-500/20">
+          <p className="font-body-sm text-body-sm text-warning-700 leading-relaxed">
+            {t.fraud.aiVerifyExternally}
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 

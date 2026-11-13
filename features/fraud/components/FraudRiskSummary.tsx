@@ -10,6 +10,9 @@ import { CircleCheck, CircleAlert, TriangleAlert } from 'lucide-react';
 interface FraudRiskSummaryProps {
   riskLevel: FraudRiskLevel;
   riskScore: number;
+  hybridClassification?: 'HIGH_RISK' | 'SUSPICIOUS' | 'LOW_RISK' | 'INSUFFICIENT_EVIDENCE';
+  hybridConfidence?: number;
+  aiAvailable?: boolean;
 }
 
 /**
@@ -29,6 +32,9 @@ interface FraudRiskSummaryProps {
 export function FraudRiskSummary({
   riskLevel,
   riskScore,
+  hybridClassification,
+  hybridConfidence,
+  aiAvailable,
 }: FraudRiskSummaryProps) {
   const { t, language } = useLanguage();
   const c: Copy = copy[language === 'kn' ? 'kn' : 'en'];
@@ -73,6 +79,13 @@ export function FraudRiskSummary({
   const Icon =
     riskLevel === 'high' ? TriangleAlert : riskLevel === 'medium' ? CircleAlert : CircleCheck;
 
+  const classificationLabels: Record<string, string> = {
+    HIGH_RISK: t.fraud.aiHighRisk,
+    SUSPICIOUS: t.fraud.aiSuspicious,
+    LOW_RISK: t.fraud.aiLowRisk,
+    INSUFFICIENT_EVIDENCE: t.fraud.aiInsufficientEvidence,
+  };
+
   return (
     <div
       className="rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/50 p-space-md lg:p-space-lg"
@@ -98,10 +111,20 @@ export function FraudRiskSummary({
               <span className="font-headline-sm text-headline-sm text-on-surface-variant font-normal">
                 · {altVerdicts[riskLevel]}
               </span>
+              {hybridClassification && (
+                <span className="font-label-sm text-label-sm text-on-surface-variant ml-2 px-2 py-0.5 rounded bg-surface-container-high">
+                  {classificationLabels[hybridClassification]}
+                </span>
+              )}
             </div>
             <p className="mt-1 font-body-md text-body-md text-on-surface-variant leading-normal max-w-3xl">
               {riskDescriptions[riskLevel]}
             </p>
+            {hybridConfidence !== undefined && hybridClassification && (
+              <p className="mt-0.5 font-label-sm text-label-sm text-on-surface-variant">
+                {t.fraud.aiHybridConfidence}: {hybridConfidence}%
+              </p>
+            )}
           </div>
         </div>
 

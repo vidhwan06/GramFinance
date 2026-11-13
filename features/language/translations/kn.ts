@@ -388,6 +388,21 @@ export const kn: TranslationKeys = {
     recommendationGeneral1: 'ನಿಮಗೆ ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ, ಕ್ರಮ ಸ್ವೀಕರಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಚಾನೆಲ್ ಮೂಲಕ ಹೇಳಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
     recommendationGeneral2: 'ನಿಮಗೆ ವಂಚನೆ ಸಂಶಯವಿದ್ದರೆ, ರಾಷ್ಟ್ರೀಯ ಸೈಬರ್ ಅಪರಾಧ ಸಹಾಯವಾಣಿ: 1930 ಗೆ ಕರೆ ಮಾಡಿ.',
 
+    // AI-powered analysis
+    aiAnalysisTitle: 'AI-åಧಾರಿತ ವಿಶ್ಲೇಷಣೆ',
+    aiUnavailableTitle: 'AI ವಿಶ್ಲೇಷಣೆ ಲಭ್ಯವಿಲ್ಲ',
+    aiUnavailableDesc: 'AI-åಧಾರಿತ ವಿಶ್ಲೇಷಣೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ಫಲಿತಾಂಶಗಳು deterministic ನಿಯಮಗಳ ಆಧಾರದಲ್ಲಿ ఉన్నాయి.',
+    aiHighRisk: 'ಹೆಚ್ಚು ಅಪಾಯ',
+    aiSuspicious: 'ಸಂದೇಹಾಸ್ಪದ',
+    aiLowRisk: 'ಕಡಿಮೆ ಅಪಾಯ',
+    aiInsufficientEvidence: 'ಸಾಕ್ಷ್ಯ ಅವ್ಯಾಪ್ತ',
+    aiConfidence: 'AI ವಿಶ್ವಾಸ',
+    aiHybridConfidence: 'ಸಂಕ್ರಮಿತ ವಿಶ್ವಾಸ',
+    aiTechniques: 'ಶೋಧಿಸಿದ ತಂತ್ರಗಳು',
+    aiExcerpts: 'ಸಂದೇಹಾಸ್ಪದ ಮುಖಾಂಶಗಳು',
+    aiMissingInfo: 'ಅವಶ್ಯಕ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ',
+    aiVerifyExternally: 'ಬಾಹ್ಯ ಪರಿಶೀಲನೆ ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ - ಏನನ್ನೂ ಮಾಡುವ ಮೊದಲು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಮೂಲಗಳ ಮೂಲಕ ಈ ಹೇಳಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+
     // Scheme finding explanations
     schemePaymentContradicted: 'ಈ ಹೇಳಿಕೆಯು {scheme} ಯೋಜನೆಯ ಪ್ರಸ್ತುತ ಲಭ್ಯವಿರುವ ಮಾಹಿತಿಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಯೋಜನೆ ಮಾಹಿತಿಯು ಈ ಶುಲ್ಕ ಅಗತ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ. ಇದು ಸಂಭಾವ್ಯ ಎಚ್ಚರಿಕೆ ಸೂಚಕ.',
     schemePaymentUnknown: '{scheme} ಯೋಜನೆಯ ಲಭ್ಯವಿರುವ ಮಾಹಿತಿಯು ಈ ಶುಲ್ಕ ಅಗತ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಅಧಿಕೃತ ಮೂಲದ ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.',
