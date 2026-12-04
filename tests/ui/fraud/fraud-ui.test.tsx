@@ -10,6 +10,7 @@ import { FraudRiskSummary } from '@/features/fraud/components/FraudRiskSummary';
 import { FraudSignalList } from '@/features/fraud/components/FraudSignalList';
 import { SchemeFindings } from '@/features/fraud/components/SchemeFindings';
 import { FraudRecommendations } from '@/features/fraud/components/FraudRecommendations';
+import { FraudResult } from '@/features/fraud/components/FraudResult';
 import { EmptyResult } from '@/features/fraud/components/EmptyResult';
 import type { FraudCheckResult, FraudSignalMatch, SchemeClaimFinding, RecognizedScheme } from '@/lib/fraud/types';
 
@@ -83,8 +84,39 @@ const UNKNOWN_SCHEME_RESULT: FraudCheckResult = {
   ],
 };
 
-// ── FraudChecker Integration Tests ─────────────────────────────────────────
+const AI_ONLY_RESULT: FraudCheckResult = {
+  riskLevel: 'medium',
+  riskScore: 30,
+  signals: [],
+  recommendations: [{ text: 'Verify through official channels.' }],
+  recognizedSchemes: [],
+  schemeFindings: [],
+  aiAvailable: true,
+  aiOnlyConcern: true,
+  hybridClassification: 'SUSPICIOUS',
+  hybridConfidence: 60,
+  aiAnalysis: {
+    classification: 'HIGH_RISK',
+    riskScore: 85,
+    confidence: 85,
+    summary: 'The message impersonates an official body and asks for personal details.',
+    techniques: [
+      {
+        technique: 'Impersonation',
+        confidence: 85,
+        evidence: 'Claims to represent an official body without verification.',
+      },
+    ],
+    suspiciousExcerpts: [],
+    recommendedActions: ['Verify through official channels'],
+    missingInformation: [],
+    externalVerificationNeeded: true,
+    language: 'en',
+    isUnsupportedLanguage: false,
+  },
+};
 
+// ── FraudChecker Integration Tests ─────────────────────────────────────────
 describe('FraudChecker', () => {
   it('renders the page with textarea and submit button', () => {
     renderWithLanguage(<FraudChecker />);
@@ -212,6 +244,35 @@ describe('FraudChecker', () => {
 
     expect(screen.getByText('Please enter a message to check.')).toBeDefined();
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ── FraudResult: AI-only concern ───────────────────────────────────────────
+
+describe('FraudResult — AI-only concern', () => {
+  it('shows the AI finding instead of the no-warning empty state', () => {
+    renderWithLanguage(
+      <FraudResult result={AI_ONLY_RESULT} isLoading={false} onRetry={() => {}} />
+    );
+
+    expect(screen.queryByText('No obvious scam patterns detected')).toBeNull();
+    expect(screen.getByText('AI-powered analysis')).toBeDefined();
+    expect(
+      screen.getByText('The message impersonates an official body and asks for personal details.')
+    ).toBeDefined();
+    // Verdict is suspicious, never a confirmed high-risk verdict from the AI alone.
+    const riskSummary = screen.getByRole('status');
+    expect(riskSummary.textContent).toContain('This message needs a closer check');
+    expect(riskSummary.textContent).not.toContain('This message looks suspicious');
+  });
+
+  it('still renders the empty state when no AI-only concern was recorded', () => {
+    renderWithLanguage(
+      <FraudResult result={LOW_RISK_RESULT} isLoading={false} onRetry={() => {}} />
+    );
+
+    expect(screen.getByText('No obvious scam patterns detected')).toBeDefined();
+    expect(screen.queryByText('AI-powered analysis')).toBeNull();
   });
 });
 

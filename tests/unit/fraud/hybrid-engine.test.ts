@@ -37,6 +37,36 @@ const mockSchemes: SchemeListItem[] = [
 
 const mockAnalyzeWithAI = vi.mocked(analyzeWithAI);
 
+/**
+ * Default AI analysis supported by concrete evidence, so tests exercise the
+ * credibility rules rather than accidentally passing on an empty object.
+ */
+function makeAIAnalysis(overrides: Partial<AIFraudAnalysis> = {}): AIFraudAnalysis {
+  return {
+    classification: 'HIGH_RISK',
+    riskScore: 80,
+    confidence: 85,
+    summary: 'Potential fraud indicators found',
+    techniques: [
+      {
+        technique: 'Impersonation',
+        confidence: 85,
+        evidence: 'The sender claims to represent an official body without verification.',
+      },
+    ],
+    suspiciousExcerpts: [],
+    recommendedActions: ['Verify through official channels'],
+    missingInformation: [],
+    externalVerificationNeeded: true,
+    language: 'en',
+    isUnsupportedLanguage: false,
+    ...overrides,
+  };
+}
+
+/** Text that no deterministic rule matches. */
+const AI_ONLY_TEXT = 'Please confirm the meeting time for Tuesday.';
+
 beforeEach(() => {
   vi.resetAllMocks();
 });
@@ -164,6 +194,106 @@ describe('Hybrid Fraud Engine', () => {
       expect(result.deterministicRiskScore).toBe(0);
       expect(result.hybridRiskScore).toBe(0);
       expect(result.hybridClassification).toBe('INSUFFICIENT_EVIDENCE');
+    });
+  });
+
+  describe('AI-only credible concern', () => {
+    it('floors a credible AI-only HIGH_RISK at SUSPICIOUS, never HIGH_RISK', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis(),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: AI_ONLY_TEXT },
+        { activeSchemes: mockSchemes }
+      );
+
+      expect(result.deterministicRiskScore).toBe(0);
+      expect(result.aiOnlyConcern).toBe(true);
+      expect(result.hybridRiskScore).toBe(30);
+      expect(result.hybridRiskScore).toBeLessThan(60);
+      expect(result.hybridClassification).toBe('SUSPICIOUS');
+
+      const api = hybridToFraudCheckResult(result);
+      expect(api.riskLevel).toBe('medium');
+      expect(api.riskScore).toBe(30);
+      expect(api.aiOnlyConcern).toBe(true);
+      // No deterministic signal is invented to justify the verdict.
+      expect(api.signals).toHaveLength(0);
+    });
+
+    it('floors a credible AI-only SUSPICIOUS classification the same way', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis({ classification: 'SUSPICIOUS', confidence: 90 }),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: AI_ONLY_TEXT }
+      );
+
+      expect(result.aiOnlyConcern).toBe(true);
+      expect(result.hybridRiskScore).toBe(30);
+      expect(result.hybridClassification).toBe('SUSPICIOUS');
+    });
+
+    it('does not escalate below the confidence threshold', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis({ confidence: 74 }),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: AI_ONLY_TEXT }
+      );
+
+      expect(result.aiOnlyConcern).toBe(false);
+      expect(result.hybridRiskScore).toBeLessThan(30);
+      expect(result.hybridClassification).toBe('LOW_RISK');
+    });
+
+    it('requires concrete evidence, not just a classification label', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis({ techniques: [], suspiciousExcerpts: [] }),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: AI_ONLY_TEXT }
+      );
+
+      expect(result.aiOnlyConcern).toBe(false);
+      expect(result.hybridRiskScore).toBeLessThan(30);
+    });
+
+    it('ignores a concern the AI marks as an unsupported language', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis({ isUnsupportedLanguage: true }),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: AI_ONLY_TEXT }
+      );
+
+      expect(result.aiOnlyConcern).toBe(false);
+      expect(result.hybridRiskScore).toBeLessThan(30);
+    });
+
+    it('is not AI-only when deterministic evidence already exists', async () => {
+      mockAnalyzeWithAI.mockResolvedValue({
+        analysis: makeAIAnalysis(),
+        available: true,
+      });
+
+      const result = await runHybridFraudEngine(
+        { inputType: 'message', text: 'send me your otp now' }
+      );
+
+      expect(result.deterministicRiskScore).toBeGreaterThan(0);
+      expect(result.aiOnlyConcern).toBe(false);
+      expect(result.hybridRiskScore).toBeGreaterThanOrEqual(30);
     });
   });
 

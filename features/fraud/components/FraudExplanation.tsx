@@ -92,6 +92,18 @@ export function FraudExplanation({ result }: FraudExplanationProps) {
   const c = copy[language === 'kn' ? 'kn' : 'en'];
   const hasSignals = result.signals.length > 0;
 
+  /**
+   * With no deterministic signals the default copy says the message
+   * "appears to be a standard informational or transactional message".
+   * That is false when a credible AI-only finding drove the verdict, so use
+   * the neutral "no warning indicators detected by this checker" wording.
+   */
+  const description = hasSignals
+    ? generateMessageSummary(result.signals, t)
+    : result.aiOnlyConcern
+      ? t.fraud.explanationNoWarningDesc
+      : t.fraud.explanationGenuineDesc;
+
   return (
     <section
       aria-labelledby="summary-heading"
@@ -107,7 +119,7 @@ export function FraudExplanation({ result }: FraudExplanationProps) {
         {hasSignals ? t.fraud.explanationWhatMessageDoes : t.fraud.explanationWhatMessageSays}
       </h3>
       <p className="mt-space-sm font-body-md text-body-md text-on-surface-variant leading-relaxed">
-        {hasSignals ? generateMessageSummary(result.signals, t) : t.fraud.explanationGenuineDesc}
+        {description}
       </p>
     </section>
   );

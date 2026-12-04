@@ -91,6 +91,12 @@ export interface HybridFraudResult {
   hybridRiskScore: number;
   hybridConfidence: number;
   hybridExplanation: string;
+  /**
+   * True when the verdict was floored to the SUSPICIOUS band because a
+   * credible AI-only finding had no deterministic rule match. Lets the UI
+   * show that concern instead of the "no warning signs" empty state.
+   */
+  aiOnlyConcern: boolean;
   hybridRecommendations: Array<{ text: string; source: 'deterministic' | 'ai' | 'both' }>;
 
   // Scheme awareness

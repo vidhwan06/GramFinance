@@ -33,6 +33,45 @@ import type {
 import type { SchemeListItem } from '@/features/schemes/schemes-service';
 
 /**
+ * Minimum AI confidence before an AI-only concern may move the verdict at all.
+ * Below this the model's own confidence is too low to contradict the absence
+ * of deterministic evidence.
+ */
+const AI_ONLY_MIN_CONFIDENCE = 75;
+
+/**
+ * Score floor for a credible AI-only concern. Exactly the lower edge of the
+ * SUSPICIOUS band (30-59): enough to stop the result being reported as low
+ * risk, but never enough for the AI alone to reach HIGH_RISK (60+).
+ */
+const AI_ONLY_SUSPICION_FLOOR = 30;
+
+/**
+ * A concern the AI must actually substantiate. A bare classification label
+ * is not evidence; at least one technique or excerpt must carry text.
+ */
+function hasConcreteAIEvidence(ai: AIFraudAnalysis): boolean {
+  const hasTechniqueEvidence = ai.techniques.some(
+    (tech) => tech.evidence.trim().length > 0 || (tech.excerpt?.trim().length ?? 0) > 0
+  );
+  return hasTechniqueEvidence || ai.suspiciousExcerpts.some((excerpt) => excerpt.trim().length > 0);
+}
+
+/**
+ * Credible AI-only concern: the AI flags risk at high confidence and backs it
+ * with concrete evidence, in a language it claims to support.
+ *
+ * Deliberately excludes LOW_RISK and INSUFFICIENT_EVIDENCE: the AI may not
+ * lower a verdict on its own, and "cannot tell" is not a finding.
+ */
+function isCredibleAIOnlyConcern(ai: AIFraudAnalysis): boolean {
+  if (ai.classification !== 'HIGH_RISK' && ai.classification !== 'SUSPICIOUS') return false;
+  if (ai.isUnsupportedLanguage) return false;
+  if (ai.confidence < AI_ONLY_MIN_CONFIDENCE) return false;
+  return hasConcreteAIEvidence(ai);
+}
+
+/**
  * Blend deterministic and AI evidence into a single risk score (0-100).
  *
  * Strategy:
@@ -43,6 +82,9 @@ import type { SchemeListItem } from '@/features/schemes/schemes-service';
  *      - AI INSUFFICIENT_EVIDENCE → keep deterministic, lower confidence
  *   3. If deterministic already at maximum (100), AI cannot push higher.
  *   4. If deterministic is 0 and AI is LOW_RISK with high confidence, stay low.
+ *   5. If deterministic found nothing but the AI raises a credible,
+ *      evidence-backed concern, floor the score at the SUSPICIOUS band and
+ *      flag `aiOnlyConcern`. The AI alone never produces a HIGH_RISK verdict.
  *
  * This avoids double-counting: if both layers detect the same thing
  * (e.g., OTP request), the deterministic weight already captures it,
@@ -52,7 +94,7 @@ function blendRiskScore(
   deterministicScore: number,
   aiAnalysis: AIFraudAnalysis | null,
   aiAvailable: boolean
-): { score: number; confidence: number; explanation: string } {
+): { score: number; confidence: number; explanation: string; aiOnlyConcern: boolean } {
   let score = deterministicScore;
   let confidence = deterministicScore > 0 ? 75 : 50;
   const parts: string[] = [];
@@ -70,6 +112,7 @@ function blendRiskScore(
       score,
       confidence: deterministicScore > 0 ? 70 : 40,
       explanation: parts.join('. ') + '.',
+      aiOnlyConcern: false,
     };
   }
 
@@ -106,10 +149,23 @@ function blendRiskScore(
     confidence = Math.min(confidence, 60);
   }
 
+  // AI-only concern: no rule matched, but the AI's finding is credible enough
+  // that reporting low risk would be misleading. Caught at the SUSPICIOUS
+  // floor, never escalated to HIGH_RISK on model output alone.
+  const aiOnlyConcern = deterministicScore === 0 && isCredibleAIOnlyConcern(aiAnalysis);
+  if (aiOnlyConcern) {
+    score = Math.max(score, AI_ONLY_SUSPICION_FLOOR);
+    confidence = Math.min(confidence, 60);
+    parts.push(
+      'AI analysis raised a concern that no deterministic rule matched — reported as unconfirmed and requires verification'
+    );
+  }
+
   return {
     score: Math.min(100, Math.max(0, score)),
     confidence: Math.min(100, Math.max(10, confidence)),
     explanation: parts.join('. ') + '.',
+    aiOnlyConcern,
   };
 }
 
@@ -244,6 +300,7 @@ export async function runHybridFraudEngine(
     hybridRiskScore: finalScore,
     hybridConfidence: blended.confidence,
     hybridExplanation: blended.explanation,
+    aiOnlyConcern: blended.aiOnlyConcern,
     hybridRecommendations,
     recognizedSchemes,
     schemeFindings,
@@ -265,6 +322,7 @@ export function hybridToFraudCheckResult(
   hybridRiskScore: number;
   hybridConfidence: number;
   hybridExplanation: string;
+  aiOnlyConcern: boolean;
   inputLanguage: string;
   processingTimeMs: number;
 } {
@@ -289,6 +347,7 @@ export function hybridToFraudCheckResult(
     hybridRiskScore: hybrid.hybridRiskScore,
     hybridConfidence: hybrid.hybridConfidence,
     hybridExplanation: hybrid.hybridExplanation,
+    aiOnlyConcern: hybrid.aiOnlyConcern,
     inputLanguage: hybrid.inputLanguage,
     processingTimeMs: hybrid.processingTimeMs,
   };

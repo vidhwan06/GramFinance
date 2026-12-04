@@ -33,7 +33,10 @@ export function FraudResult({
 
   const hasNoSignals =
     result.signals.length === 0 &&
-    !result.schemeFindings.some((f) => f.status !== 'unknown');
+    !result.schemeFindings.some((f) => f.status !== 'unknown') &&
+    // A credible AI-only finding must never be replaced by the calm empty
+    // state — that would hide the very warning the AI raised.
+    !result.aiOnlyConcern;
 
   const hasSchemeBlock = result.recognizedSchemes.length > 0;
 

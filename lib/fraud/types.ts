@@ -72,6 +72,11 @@ export interface FraudCheckResult {
   hybridRiskScore?: number;
   hybridConfidence?: number;
   hybridExplanation?: string;
+  /**
+   * True when a credible AI-only finding floored the verdict at SUSPICIOUS.
+   * Optional so deterministic-only results stay backward compatible.
+   */
+  aiOnlyConcern?: boolean;
   inputLanguage?: string;
   processingTimeMs?: number;
 }
