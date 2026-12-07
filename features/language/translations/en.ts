@@ -10,6 +10,7 @@ export const en = {
     schemes: 'Support Schemes',
     assistant: 'AI Assistant',
     feedback: 'Feedback',
+    finance: 'Money Tracker',
     // Short labels for the compact desktop header (Stitch nav proportions)
     schemesShort: 'Schemes',
     staySafe: 'Stay Safe',
@@ -502,6 +503,16 @@ export const en = {
     correct: 'Correct',
     incorrect: 'Not quite',
     yourAnswer: 'Your answer',
+  },
+  finance: {
+    title: 'Household Money Tracker', intro: 'Keep a simple record of money coming in and going out, including seasonal work and farm income.',
+    localTitle: 'Saved only on this device.', localWarning: 'Anyone who can unlock this shared device may see these records. Do not enter account numbers, PINs or other secrets. Clearing browser data removes this ledger.',
+    loading: 'Loading your records…', loadError: 'Could not read saved records.', saveError: 'Could not save. Check available device storage.', storageUnavailable: 'This browser could not read or save the ledger. Existing data has not been replaced. Changes are disabled until storage is available.', month: 'Month', budget: 'Monthly expense budget (₹)', rupees: 'rupees',
+    summary: 'Monthly summary', income: 'Income', expenses: 'Expenses', balance: 'Money left', savingsRate: 'Balance as % of income', noIncome: 'No income recorded',
+    budgetUsed: 'Expenses against budget', overBudget: 'Over budget by', left: 'Budget left', type: 'Record type', amount: 'Amount (₹)', category: 'Category', date: 'Date', note: 'Short note (optional)',
+    add: 'Add a record', edit: 'Edit', update: 'Update record', save: 'Save record', cancel: 'Cancel', delete: 'Delete', confirmDelete: 'Delete this record from this device?', saved: 'Record saved on this device.', deleted: 'Record deleted.', invalid: 'Enter a valid amount and a date that is not in the future.', limitReached: 'This device has reached the 5,000-record limit. Delete older records before adding more.',
+    breakdown: 'Where expenses went', noBreakdown: 'No expenses recorded this month.', insights: 'This month', insightNoIncome: 'Add income records to see your monthly balance. Irregular income is normal; use this view to plan across seasons.', insightNegative: 'Expenses are higher than recorded income this month. This is a record, not a judgement; consider reviewing upcoming costs and available support.', insightEven: 'Recorded income and expenses are equal this month.', insightPositive: 'Recorded income is higher than expenses. If possible, you may choose to set some aside for a planned seasonal cost or emergency.',
+    history: 'Monthly records', empty: 'No records for this month yet.', categories: { crop: 'Crop sales', wages: 'Daily wages', livestock: 'Livestock', business: 'Small business', scheme: 'Government support', other: 'Other', food: 'Food and groceries', farm: 'Farm inputs', health: 'Health and medicine', education: 'Education', transport: 'Transport', home: 'Home and utilities', debt: 'Loan repayment', otherExpense: 'Other expense' },
   },
 };
 

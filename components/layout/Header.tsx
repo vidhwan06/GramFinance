@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { href: '/schemes', labelKey: 'schemesShort' as const },
   { href: '/check', labelKey: 'staySafe' as const },
   { href: '/loan', labelKey: 'loans' as const },
+  { href: '/money', labelKey: 'finance' as const },
   { href: '/learn', labelKey: 'learn' as const },
   { href: '/feedback', labelKey: 'feedback' as const },
 ];
