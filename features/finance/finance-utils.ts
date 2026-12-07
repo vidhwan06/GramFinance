@@ -52,3 +52,22 @@ export function categoryTotals(entries: FinanceEntry[]) {
   }
   return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 }
+
+/** Average recorded expenses over up to three completed months with ledger activity. */
+export function recurringExpenseEstimate(entries: FinanceEntry[], currentMonth: string): { amountPaise: number; months: number } | null {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(currentMonth)) return null;
+  const monthKeys: string[] = [];
+  const current = new Date(`${currentMonth}-01T00:00:00Z`);
+  for (let i = 1; i <= 3; i++) { const d = new Date(current); d.setUTCMonth(d.getUTCMonth() - i); monthKeys.push(d.toISOString().slice(0, 7)); }
+  const monthly = new Map(monthKeys.map((m) => [m, 0]));
+  for (const entry of entries) {
+    if (entry.kind !== 'expense' || !monthly.has(entry.date.slice(0, 7))) continue;
+    if (/\b(one[- ]?time|emergency|unexpected|repair)\b/i.test(entry.note)) continue;
+    monthly.set(entry.date.slice(0, 7), monthly.get(entry.date.slice(0, 7))! + entry.amountPaise);
+  }
+  const activityMonths = monthKeys.filter((m) => entries.some((e) => e.date.startsWith(m)));
+  if (activityMonths.length < 2) return null;
+  const total = activityMonths.reduce((sum, m) => sum + (monthly.get(m) ?? 0), 0);
+  const average = Math.round(total / activityMonths.length);
+  return Number.isSafeInteger(average) ? { amountPaise: average, months: activityMonths.length } : null;
+}

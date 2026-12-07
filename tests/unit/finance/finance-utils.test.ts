@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryTotals, FinanceEntry, getMonthlyEntries, MAX_ENTRY_AMOUNT_PAISE, summarize, toPaise, validateEntry } from '@/features/finance/finance-utils';
+import { categoryTotals, FinanceEntry, getMonthlyEntries, MAX_ENTRY_AMOUNT_PAISE, recurringExpenseEstimate, summarize, toPaise, validateEntry } from '@/features/finance/finance-utils';
 
 const entry = (id: string, kind: 'income' | 'expense', amountPaise: number, date = '2026-12-01', category = kind === 'income' ? 'crop' : 'food'): FinanceEntry => ({ id, kind, amountPaise, date, category, note: '' });
 
@@ -39,5 +39,14 @@ describe('household finance calculations', () => {
   it('rejects malformed month filters instead of matching unrelated records', () => {
     expect(getMonthlyEntries([entry('x', 'expense', 1)], '2026-99')).toEqual([]);
     expect(getMonthlyEntries([entry('x', 'expense', 1)], '2026')).toEqual([]);
+  });
+  it('estimates expenses only from complete prior months, excludes marked one-offs and never infers income', () => {
+    const rows = [
+      entry('a', 'expense', 10000, '2026-10-05'), entry('b', 'expense', 20000, '2026-11-05'),
+      { ...entry('once', 'expense', 50000, '2026-11-06'), note: 'one-time repair' },
+      entry('income', 'income', 90000, '2026-11-10'),
+    ];
+    expect(recurringExpenseEstimate(rows, '2026-12')).toEqual({ amountPaise: 15000, months: 2 });
+    expect(recurringExpenseEstimate(rows.slice(0, 1), '2026-12')).toBeNull();
   });
 });
